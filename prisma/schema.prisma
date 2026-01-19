@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+  DRIVER
+  VENDOR
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  name     String
+  email    String  @unique
+  password String
+  role     Role
+  shiftId  Int?
+  shift    Shift?  @relation(fields: [shiftId], references: [id])
+}
+
+model Shift {
+  id        Int     @id @default(autoincrement())
+  name      String
+  startTime DateTime
+  endTime   DateTime
+  users     User[]
+}
+
+model Driver {
+  id      Int     @id @default(autoincrement())
+  name    String
+  phone   String
+  cab     Cab?    // one-to-one optional
+  trips   Trip[]  // back relation to Trip
+}
+
+model Cab {
+  id        Int      @id @default(autoincrement())
+  cabNumber String
+  capacity  Int
+  driverId  Int?      @unique
+  driver    Driver?   @relation(fields: [driverId], references: [id])
+  trips     Trip[]
+}
+
+model Route {
+  id           Int     @id @default(autoincrement())
+  name         String
+  pickupPoints Json
+  trips        Trip[]
+}
+
+model Trip {
+  id        Int     @id @default(autoincrement())
+  type      String
+  cabId     Int?
+  driverId  Int?
+  routeId   Int
+  status    String
+  cab       Cab?    @relation(fields: [cabId], references: [id])
+  driver    Driver? @relation(fields: [driverId], references: [id])
+  route     Route   @relation(fields: [routeId], references: [id])
+}
